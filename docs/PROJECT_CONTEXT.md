@@ -24,7 +24,7 @@ through traffic." Also requested:
 | Alert delivery | Own mobile app, web dashboard, email/SMS, Telegram/WhatsApp bot |
 | App type | Web app first, extendable to mobile and desktop |
 | Build scope | Full project skeleton, Phase 1 working |
-| Location | ~/Documents/smart-cctv |
+| Location | ~/Documents/projects/smart-cctv |
 
 ## 3. Architecture agreed
 

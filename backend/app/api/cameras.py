@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from ..config import reload_env
 from ..config_store import Zone, normalise_zones, save_camera_enabled, save_camera_zones
 from ..pipeline.manager import pipeline
 
@@ -33,9 +34,10 @@ def set_camera_enabled(camera_id: str, enabled: bool):
     if cam is None:
         raise HTTPException(404, f"Unknown camera {camera_id!r}")
     if enabled:
+        reload_env()
         missing = re.findall(r"\$\{(\w+)\}", cam.resolved_source)  # expandvars leaves unset vars as-is
         if missing:
-            raise HTTPException(400, f"Set {', '.join(missing)} in .env first, then restart the backend")
+            raise HTTPException(400, f"Set {', '.join(missing)} in .env first, then click Reload cameras")
     try:
         save_camera_enabled(camera_id, enabled)
     except KeyError as exc:

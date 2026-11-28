@@ -9,9 +9,20 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BACKEND_DIR.parent
 
-# .env at project root (preferred) or inside backend/
-load_dotenv(PROJECT_DIR / ".env")
-load_dotenv(BACKEND_DIR / ".env")
+def reload_env() -> None:
+    """(Re)load .env into os.environ. .env wins over variables already in the environment:
+    terminals (VS Code injects .env into them) keep stale copies after .env is edited.
+    Project-root .env is loaded last so it wins over backend/.env.
+    Settings below are read once at import; ${VAR}s in cameras.yaml are expanded on use,
+    so calling this before restarting cameras picks up new camera URLs without a restart.
+    SKIP_DOTENV=1 (set by the tests) ignores .env so it cannot override test settings."""
+    if os.getenv("SKIP_DOTENV") == "1":
+        return
+    load_dotenv(BACKEND_DIR / ".env", override=True)
+    load_dotenv(PROJECT_DIR / ".env", override=True)
+
+
+reload_env()
 
 
 def _bool(name: str, default: bool = False) -> bool:
@@ -53,7 +64,7 @@ class Settings:
         # Prompt search / AI
         self.llm_provider = os.getenv("LLM_PROVIDER", "none")  # none | anthropic | ollama
         self.anthropic_api_key = os.getenv("ANTHROPIC_API_KEY", "")
-        self.anthropic_model = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+        self.anthropic_model = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
         self.ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
         self.ollama_model = os.getenv("OLLAMA_MODEL", "qwen2.5vl:7b")
 

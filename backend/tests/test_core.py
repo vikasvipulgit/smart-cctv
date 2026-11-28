@@ -5,6 +5,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+os.environ["SKIP_DOTENV"] = "1"  # the developer's .env (DETECTOR=yolo, tokens...) must not leak into tests
 os.environ.setdefault("DATA_DIR", tempfile.mkdtemp())
 os.environ.setdefault("DETECTOR", "mock")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -337,3 +338,49 @@ def test_zone_anchor_saved_and_validated(tmp_path, monkeypatch):
     assert [z.anchor for z in load_cameras()[0].zones] == ["overlap", "bottom"]
     with pytest.raises(ValueError):
         Zone(name="x", points=SQUARE, anchor="head")
+
+
+def test_env_file_wins_over_stale_environment(tmp_path, monkeypatch):
+    """A terminal can hold an old copy of a .env value; reload_env must replace it."""
+    from app import config
+
+    (tmp_path / ".env").write_text('CAM_TEST_URL="rtsp://new:554/1/2"\n')
+    monkeypatch.setattr(config, "PROJECT_DIR", tmp_path)
+    monkeypatch.setattr(config, "BACKEND_DIR", tmp_path / "missing")
+    monkeypatch.setenv("CAM_TEST_URL", "rtsp://old:554/1/2")
+    monkeypatch.delenv("SKIP_DOTENV")
+    config.reload_env()
+    assert os.environ["CAM_TEST_URL"] == "rtsp://new:554/1/2"
+    monkeypatch.setenv("SKIP_DOTENV", "1")
+
+
+def test_anthropic_call_uses_sdk_and_handles_refusal(monkeypatch):
+    """No network: a fake SDK client checks the request shape, text joining and refusal fallback."""
+    from types import SimpleNamespace as NS
+
+    from app.search import prompt as p
+
+    calls = []
+
+    def make_client(reply):
+        def create(**kw):
+            calls.append(kw)
+            return reply
+        return NS(beta=NS(messages=NS(create=create)))
+
+    ok = NS(stop_reason="end_turn", stop_details=None,
+            content=[NS(type="thinking", thinking=""), NS(type="text", text='{"labels": ["car"],'),
+                     NS(type="text", text=' "colors": ["white"]}')])
+    monkeypatch.setattr(p, "_anthropic_client", make_client(ok))
+    monkeypatch.setattr(p.settings, "llm_provider", "anthropic")
+    monkeypatch.setattr(p.settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(p.settings, "anthropic_model", "claude-opus-5-5")
+    f = p.parse_prompt("white car")
+    assert f.source == "llm" and f.labels == ["car"] and f.colors == ["white"]
+    kw = calls[-1]
+    assert kw["model"] == "claude-opus-5-5" and kw["fallbacks"] == "default"
+    assert "server-side-fallback-2026-07-01" in kw["betas"] and "thinking" not in kw and "temperature" not in kw
+
+    refused = NS(stop_reason="refusal", stop_details=NS(category=None), content=[])
+    monkeypatch.setattr(p, "_anthropic_client", make_client(refused))
+    assert p.parse_prompt("white car").source != "llm"  # falls back to the keyword parser

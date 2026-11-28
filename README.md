@@ -13,7 +13,7 @@ Built as a web app (FastAPI + React) so the same backend can later serve mobile 
 ## Quick start (macOS)
 
 ```bash
-cd ~/Documents/smart-cctv
+cd ~/Documents/projects/smart-cctv
 bash scripts/setup_mac.sh     # one time: Python venv, packages, .env, web packages
 bash scripts/dev.sh           # starts backend + dashboard
 ```

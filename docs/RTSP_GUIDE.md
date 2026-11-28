@@ -13,10 +13,10 @@ You need four things: the camera's **IP address**, its **username and password**
 Pick whichever is easiest:
 
 - **Your router's admin page**, usually http://192.168.1.1 or http://192.168.0.1. Look under *Connected devices / DHCP clients* for a device named after the camera brand.
-- **The brand's free tool:** CP Plus *IP Finder / Config Tool*, Hikvision *SADP*, Dahua *ConfigTool*, Matrix *Device Discovery*.
+- **The brand's free tool:** CP Plus *IP Finder / Config Tool*, Hikvision *SADP*, Dahua *ConfigTool*, Matrix *Device Discovery*, Tiandy *EasyTool*.
 - **This project's finder** (same network as the camera):
   ```bash
-  cd ~/Documents/smart-cctv && source backend/.venv/bin/activate
+  cd ~/Documents/projects/smart-cctv && source backend/.venv/bin/activate
   python scripts/find_rtsp.py
   ```
 - **The camera's mobile app**, under device info.
@@ -34,6 +34,7 @@ Open `http://CAMERA_IP` in a browser and log in. Under *Network → Port / RTSP*
 | CP Plus / Dahua | `/cam/realmonitor?channel=1&subtype=0` | `/cam/realmonitor?channel=1&subtype=1` |
 | Hikvision / Prama | `/Streaming/Channels/101` | `/Streaming/Channels/102` |
 | Matrix | `/media/video1` | `/media/video2` |
+| Tiandy | `/1/1` | `/1/2` |
 | TP-Link VIGI / Tapo | `/stream1` | `/stream2` |
 
 Example for a CP Plus camera at 192.168.1.64:

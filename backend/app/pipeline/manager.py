@@ -12,7 +12,7 @@ from datetime import datetime
 import cv2
 
 from ..alerts.dispatcher import dispatcher
-from ..config import settings
+from ..config import reload_env, settings
 from ..config_store import CameraConfig, RuleConfig, Zone, load_cameras, load_rules
 from ..db import session_scope
 from ..detection.color import dominant_color
@@ -245,6 +245,7 @@ class PipelineManager:
         self.engine.set_rules(rules if rules is not None else load_rules())
 
     def restart_cameras(self) -> None:
+        reload_env()  # pick up camera URLs edited in .env since startup
         with self._lock:
             self.stop()
             self.start()

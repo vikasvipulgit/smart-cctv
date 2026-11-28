@@ -6,7 +6,7 @@
 
 Step 1 uses ONVIF WS-Discovery (UDP multicast), so it only finds cameras on the same
 network as this computer, and only cameras with ONVIF enabled in their settings.
-Step 2 tries the RTSP paths used by CP Plus, Hikvision, Dahua, Matrix, TP-Link and
+Step 2 tries the RTSP paths used by CP Plus, Hikvision, Dahua, Matrix, Tiandy, TP-Link and
 other common brands, and prints the ones that return video.
 
 Needs: opencv-python (already in backend/requirements.txt).
@@ -42,6 +42,8 @@ RTSP_PATHS = [
     ("Hikvision / Prama - sub", "/Streaming/Channels/102"),
     ("Matrix - main", "/media/video1"),
     ("Matrix - sub", "/media/video2"),
+    ("Tiandy - main", "/1/1"),
+    ("Tiandy - sub", "/1/2"),
     ("TP-Link VIGI / Tapo - main", "/stream1"),
     ("TP-Link VIGI / Tapo - sub", "/stream2"),
     ("Generic ONVIF profile", "/onvif1"),

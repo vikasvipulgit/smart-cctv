@@ -20,19 +20,113 @@ cameras:
       - name: gate_area
         points: [[0.0, 0.2688], [0.6, 0.2688], [0.6, 0.9188], [0.0, 0.9188]]
 
-  # - id: gate
-  #   name: Main gate
-  #   source: "${GATE_RTSP_URL}"
-  #   enabled: true
-  #   fps: 6
-  #   zones:
-  #     - name: gate_area
-  #       points: [[0.10, 0.50], [0.90, 0.50], [0.90, 0.98], [0.10, 0.98]]
+  # Recorder (NVR) at 192.168.29.245: 14 channels, sub-streams. Base URL with login is NVR_RTSP in .env.
+  # Channels 1-5 are CP Plus cameras (.100-.104), 6-14 Tiandy (.200-.208). Names are guesses from one frame.
+  # Direct camera URL for parking, if the NVR is ever down: "${GATE_RTSP_URL}".
+  - id: gate
+    name: Ch2 Parking
+    source: "${NVR_RTSP}/cam/realmonitor?channel=2&subtype=1"
+    enabled: true
+    fps: 5
+    zones:
+      - name: parking_area
+        points: [[0.10, 0.30], [0.90, 0.30], [0.90, 0.98], [0.10, 0.98]]
+
+  - id: ch1
+    name: Ch1 Street outside
+    source: "${NVR_RTSP}/cam/realmonitor?channel=1&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch3
+    name: Ch3 Room with beds 1
+    source: "${NVR_RTSP}/cam/realmonitor?channel=3&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch4
+    name: Ch4 Front entrance
+    source: "${NVR_RTSP}/cam/realmonitor?channel=4&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch5
+    name: Ch5 Ground floor passage
+    source: "${NVR_RTSP}/cam/realmonitor?channel=5&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch6
+    name: Ch6 Side lane
+    source: "${NVR_RTSP}/cam/realmonitor?channel=6&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch7
+    name: Ch7 Reception
+    source: "${NVR_RTSP}/cam/realmonitor?channel=7&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch8
+    name: Ch8 Cabinet room
+    source: "${NVR_RTSP}/cam/realmonitor?channel=8&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch9
+    name: Ch9 Room with beds 2
+    source: "${NVR_RTSP}/cam/realmonitor?channel=9&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch10
+    name: Ch10 Cabin
+    source: "${NVR_RTSP}/cam/realmonitor?channel=10&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch11
+    name: Ch11 Office desk
+    source: "${NVR_RTSP}/cam/realmonitor?channel=11&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch12
+    name: Ch12 Terrace
+    source: "${NVR_RTSP}/cam/realmonitor?channel=12&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch13
+    name: Ch13 Camera 13 (view blurred)
+    source: "${NVR_RTSP}/cam/realmonitor?channel=13&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
+
+  - id: ch14
+    name: Ch14 Staircase
+    source: "${NVR_RTSP}/cam/realmonitor?channel=14&subtype=1"
+    enabled: true
+    fps: 3
+    zones: []
 
   - id: webcam
     name: Mac webcam
     source: "0"
-    enabled: false
+    enabled: true
     fps: 5
     zones:
       - name: zone_1

@@ -25,10 +25,15 @@ site) is next. Latest session log: `docs/PROJECT_CONTEXT.md` section 10.
   `DETECTOR=mock` + camera `source: "synthetic"` runs the whole app with no hardware or model.
 - **Prompt search:** index everything seen (`sightings` table), keyword parser by default,
   optional LLM (`LLM_PROVIDER=anthropic|ollama`) and CLIP embeddings (`EMBEDDINGS=1`).
+  **Owner chose the cloud Claude API (28 Nov 2026):** official `anthropic` SDK in `search/prompt.py`, default
+  `claude-opus-5-5`, effort `low`, server-side refusal fallback; failures fall back to the keyword parser.
+  Camera images go to the cloud only when the user asks about a snapshot (the site looks like a clinic).
   Prompts that start with "Alert me..." become a *proposed* rule the user confirms; never auto-activate.
 - **Camera hardware advice for India:** only STQC-certified cameras (rule in force since 1 Apr 2026),
   CP Plus for budget, Matrix for quality, wired PoE, RTSP + ONVIF, use the sub-stream for AI.
 - **Secrets** (RTSP passwords, bot tokens, API keys) live only in `.env`. cameras.yaml references them as `${VAR}`.
+  `.env` overrides the process environment (`config.reload_env`, because VS Code terminals keep stale copies), and
+  "Reload cameras" / enabling a camera re-reads it, so new camera URLs need no restart. Tests set `SKIP_DOTENV=1`.
 - **Timestamps** are stored as naive UTC in the DB (`models.utcnow`, `to_utc_naive`, `utc_iso`, `local_of`).
 
 ## Layout
@@ -90,7 +95,7 @@ Status by phase (see README "Roadmap status"):
 3. Dashboard: done, incl. browser zone editor, camera on/off switch, Clear alerts. TODO: camera add/edit UI
 3.2 Rules: text/number reading (`text_pattern`, EasyOCR), arrival mode (`per_camera`), alert `message` templates: done
 3.5 Prompt search: done (keywords; LLM + CLIP optional). TODO: VLM verification of top search results;
-   "Ask about this camera" on Live tiles (needs the local vs cloud AI decision)
+   "Ask about this camera" on Live tiles (cloud Claude API chosen)
 4. Mobile: PWA works. TODO: Capacitor app, `POST /api/devices` + FCM in `send_push()`, remote access via
    Tailscale / Cloudflare Tunnel (needs login first), lighter live stream (WebRTC/HLS) for phones
 5. Custom models (factory line stop/count, PPE, theft). TODO: training workflow with Label Studio + Ultralytics
@@ -100,7 +105,6 @@ Postgres option, Docker deployment, retention/cleanup of old snapshots.
 
 ## Open decisions to ask the owner about
 
-- Prompt-search AI: local (Ollama, private, needs more GPU) vs cloud (Claude API)
 - Personal tool vs commercial product (YOLO is AGPL-3.0; a product needs an Ultralytics licence or permissive models)
 - First real deployment: home gate, traffic road, or factory line
 - Remote NVR site: is there an always-on computer there (site server + Tailscale) or not

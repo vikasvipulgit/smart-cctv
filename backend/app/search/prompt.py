@@ -138,15 +138,38 @@ LLM_SYSTEM = (
 )
 
 
-def _anthropic(messages: list[dict], system: str, max_tokens: int = 600) -> str:
-    r = httpx.post(
-        "https://api.anthropic.com/v1/messages",
-        headers={"x-api-key": settings.anthropic_api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        json={"model": settings.anthropic_model, "max_tokens": max_tokens, "system": system, "messages": messages},
-        timeout=60,
+_anthropic_client = None
+
+
+def _get_anthropic_client():
+    """Created on first use so the SDK import stays lazy (the app runs fine without it)."""
+    global _anthropic_client
+    if _anthropic_client is None:
+        import anthropic
+
+        _anthropic_client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=60.0)
+    return _anthropic_client
+
+
+def _anthropic(messages: list[dict], system: str, max_tokens: int = 16000) -> str:
+    """One Claude call through the official SDK. Search parsing and snapshot questions are short,
+    so effort is 'low' (Opus 5.5 always thinks; effort sets how much). If the model declines
+    (stop_reason 'refusal'), the API retries on a fallback model; if that declines too we raise,
+    and callers fall back to the keyword parser."""
+    response = _get_anthropic_client().beta.messages.create(
+        model=settings.anthropic_model,
+        max_tokens=max_tokens,
+        system=system,
+        messages=messages,
+        output_config={"effort": "low"},
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
     )
-    r.raise_for_status()
-    return "".join(b.get("text", "") for b in r.json().get("content", []))
+    if response.stop_reason == "refusal":
+        raise RuntimeError(f"Claude declined the request ({getattr(response.stop_details, 'category', None)})")
+    if response.stop_reason == "max_tokens":
+        log.warning("Claude reply hit max_tokens=%d and may be cut off", max_tokens)
+    return "".join(b.text for b in response.content if b.type == "text")
 
 
 def _ollama(prompt: str, system: str, images: list[str] | None = None) -> str:
