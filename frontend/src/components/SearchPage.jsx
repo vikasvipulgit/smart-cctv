@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, formatTime, mediaUrl } from '../api'
 import EventCard from './EventCard.jsx'
 
 const EXAMPLES = [
+  'how many people came to reception today?',
   'white car in gate area today',
   'people after 8 pm yesterday',
   'trucks in the last 2 hours',
@@ -18,6 +19,8 @@ export default function SearchPage() {
   const [proposal, setProposal] = useState(null)
   const [message, setMessage] = useState(null)
   const [caps, setCaps] = useState(null)
+  const [answer, setAnswer] = useState(null) // { loading } | { text } | { error }
+  const runId = useRef(0) // ignore answers from an older search
 
   useEffect(() => { api.capabilities().then(setCaps).catch(() => {}) }, [])
 
@@ -29,9 +32,21 @@ export default function SearchPage() {
     setMessage(null)
     setResult(null)
     setProposal(null)
+    setAnswer(null)
+    const id = ++runId.current
     try {
       if (isAlertPrompt(p)) setProposal(await api.proposeRule(p))
-      else setResult(await api.search(p))
+      else {
+        const res = await api.search(p)
+        setResult(res)
+        if (caps?.llm_ready) {
+          // results show at once; the written answer follows a few seconds later
+          setAnswer({ loading: true })
+          api.answer(p, res.filters)
+            .then((r) => id === runId.current && setAnswer({ text: r.answer }))
+            .catch((err) => id === runId.current && setAnswer({ error: err.message.replace(/^\d+: /, '') }))
+        }
+      }
     } catch (err) {
       setMessage({ error: true, text: err.message })
     } finally {
@@ -101,6 +116,15 @@ export default function SearchPage() {
             <button className="btn" onClick={saveRule}>Create alert</button>
             <button className="btn ghost" onClick={() => setProposal(null)}>Cancel</button>
           </div>
+        </div>
+      )}
+
+      {answer && (
+        <div className="card answer">
+          <div className="muted small">AI answer (from the matching records below, no images sent)</div>
+          {answer.loading && <p className="muted">Writing an answer...</p>}
+          {answer.text && <p>{answer.text}</p>}
+          {answer.error && <p className="error-text">{answer.error}</p>}
         </div>
       )}
 

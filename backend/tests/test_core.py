@@ -384,3 +384,68 @@ def test_anthropic_call_uses_sdk_and_handles_refusal(monkeypatch):
     refused = NS(stop_reason="refusal", stop_details=NS(category=None), content=[])
     monkeypatch.setattr(p, "_anthropic_client", make_client(refused))
     assert p.parse_prompt("white car").source != "llm"  # falls back to the keyword parser
+
+
+def test_written_answer_sends_text_summary_only(monkeypatch):
+    """The answer call gets counts, camera names and local times as text, and no image blocks."""
+    from collections import Counter
+    from types import SimpleNamespace as NS
+
+    from app.search import prompt as p
+
+    calls = []
+
+    def create(**kw):
+        calls.append(kw)
+        return NS(stop_reason="end_turn", stop_details=None, content=[NS(type="text", text=" 3 people at reception. ")])
+
+    monkeypatch.setattr(p, "_anthropic_client", NS(beta=NS(messages=NS(create=create))))
+    monkeypatch.setattr(p.settings, "llm_provider", "anthropic")
+    monkeypatch.setattr(p.settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(p, "load_cameras", lambda: [NS(id="ch7", name="Ch7 Reception")])
+    result = {
+        "sightings": [{"camera_id": "ch7", "label": "person", "color": None, "plate": None, "zones": [],
+                       "first_seen": "2026-11-29T05:00:00+00:00", "last_seen": "2026-11-29T05:02:00+00:00"}],
+        "events": [], "total_sightings": 3, "counts": Counter({("ch7", "person"): 3}),
+    }
+    f = p.SearchFilters(labels=["person"], cameras=["ch7"])
+    assert p.answer_question("how many people at reception?", f, result) == "3 people at reception."
+    msg = calls[-1]["messages"][0]["content"]
+    assert isinstance(msg, str)  # plain text, no image blocks
+    assert "Matching objects: 3 in total (newest 1 listed)" in msg and "Ch7 Reception person x3" in msg
+
+
+def test_delete_events_removes_rows_and_snapshots_only(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import sessionmaker
+    import app.db as db
+    from app.api.events import DeleteIn, delete_events
+    from app.models import Event
+
+    eng = create_engine(f"sqlite:///{tmp_path / 'del.db'}")
+    monkeypatch.setattr(db, "engine", eng)
+    db.init_db()
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "snapshot_dir", tmp_path / "snapshots")
+    (tmp_path / "snapshots" / "d").mkdir(parents=True)
+    snaps = []
+    for i in range(4):
+        (tmp_path / "snapshots" / "d" / f"{i}.jpg").write_bytes(b"x")
+        snaps.append(f"snapshots/d/{i}.jpg")
+    (tmp_path / "keep.txt").write_text("not a snapshot")
+    s = sessionmaker(bind=eng)()
+    s.add_all([Event(camera_id=c, rule_id="r", rule_name="R", label=lab, snapshot_path=p)
+               for c, lab, p in [("a", "person", snaps[0]), ("a", "car", snaps[1]), ("b", "person", snaps[2]),
+                                 ("b", "person", snaps[3]), ("b", "car", "keep.txt")]])
+    s.commit()
+    ids = s.scalars(select(Event.id).order_by(Event.id)).all()
+
+    assert delete_events(DeleteIn(ids=[ids[0]]), session=s) == {"deleted": 1, "files": 1}
+    assert not (tmp_path / snaps[0]).exists() and (tmp_path / snaps[1]).exists()
+    # "select all matching": only camera b + person
+    assert delete_events(DeleteIn(all_matching=True, camera="b", label="person"), session=s)["deleted"] == 2
+    assert sorted(s.scalars(select(Event.camera_id)).all()) == ["a", "b"]
+    # a path outside the snapshots folder is never deleted, but the event row is
+    assert delete_events(DeleteIn(ids=[ids[4]]), session=s) == {"deleted": 1, "files": 0}
+    assert (tmp_path / "keep.txt").exists()
+    assert delete_events(DeleteIn(), session=s) == {"deleted": 0, "files": 0}  # nothing selected

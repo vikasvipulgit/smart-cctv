@@ -82,6 +82,8 @@ API docs at http://localhost:8000/docs when the backend runs.
   end of its `zones` list, so mutate that list in place (see `save_camera_zones`).
 - New nullable DB columns are added to existing databases by `db._add_missing_columns()`; no migration tool yet.
 - OCR text arrives as `label="text"` detections with `.text`; they only match rules with `text_pattern`.
+- Live tiles use `LiveImage.jsx` (snapshot polling), not the MJPEG `/stream` URL: browsers allow 6 open connections per
+  server, so more than ~5 never-ending MJPEG tiles starve every other request (tiles and buttons "keep loading").
 - `scripts/dev.sh` must keep `--timeout-graceful-shutdown`: the MJPEG stream never ends, so reloads would hang.
 - New alert channel: add a function in `alerts/channels.py`, register it in `CHANNELS`, and document its .env keys in `.env.example`.
 - Frontend: plain React (no router or UI library yet), styles in `src/styles.css` (dark theme, CSS variables). API base comes from `VITE_API_URL` so mobile/desktop builds can point at a remote server.

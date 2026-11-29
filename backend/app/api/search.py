@@ -43,6 +43,33 @@ def propose_rule(body: PromptIn):
     return P.rule_from_prompt(body.prompt)
 
 
+class AnswerIn(BaseModel):
+    prompt: str
+    filters: P.SearchFilters
+
+
+def _ai_error(exc: Exception) -> str:
+    text = str(exc)
+    if "credit balance" in text:
+        return "Your Anthropic account has no API credit. Add credit at platform.claude.com (Billing), then try again."
+    if "authentication" in text.lower() or "api key" in text.lower():
+        return "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env."
+    return f"AI answer failed: {text[:200]}"
+
+
+@router.post("/answer")
+def answer(body: AnswerIn, session: Session = Depends(get_session)):
+    """Written answer to a search question, from the matching results (text only; no images are sent).
+    The dashboard calls this after POST /api/search, passing back the filters it got."""
+    result = P.search(session, body.filters, limit=40)
+    try:
+        return {"answer": P.answer_question(body.prompt, body.filters, result)}
+    except RuntimeError as exc:
+        raise HTTPException(501, str(exc))
+    except Exception as exc:
+        raise HTTPException(502, _ai_error(exc))
+
+
 @router.post("/ask")
 def ask(body: AskIn, session: Session = Depends(get_session)):
     """Ask a vision-language model a question about an event's snapshot."""

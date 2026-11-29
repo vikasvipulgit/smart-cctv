@@ -10,6 +10,7 @@ import base64
 import json
 import logging
 import re
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -244,6 +245,8 @@ def search(session: Session, f: SearchFilters, limit: int = 60) -> dict:
                 scores[r.id] = float(np.dot(np.frombuffer(r.embedding, dtype=np.float32), qv))
         rows.sort(key=lambda r: scores.get(r.id, -1.0), reverse=True)
 
+    total = len(rows)  # before the limit, so written answers can give real counts
+    counts = Counter((r.camera_id, r.label) for r in rows)
     rows = rows[:limit]
     ev_q = select(Event).order_by(Event.created_at.desc()).limit(limit)
     if f.labels:
@@ -269,7 +272,70 @@ def search(session: Session, f: SearchFilters, limit: int = 60) -> dict:
             for r in rows
         ],
         "events": events,
+        "total_sightings": total,
+        "counts": counts,
     }
+
+
+# ---------------------------------------------------------------------- written answer from results
+ANSWER_SYSTEM = (
+    "You answer questions about what a CCTV system recorded, using only the data in the message. "
+    "The data comes from automatic object detection: counts are approximate (one person who leaves and "
+    "comes back is counted twice), colours are rough, and only objects and alerts are recorded, not "
+    "actions, faces or identities. Reply in plain text, 1 to 4 short sentences, no markdown. Use camera "
+    "names and local times like 6:40 pm. If the data cannot answer the question, say so plainly and "
+    "say what it does show."
+)
+
+
+def _local_time(dt: datetime | str | None) -> str:
+    if dt is None:
+        return "?"
+    if isinstance(dt, str):
+        dt = to_utc_naive(datetime.fromisoformat(dt))
+    return local_of(dt).strftime("%d %b %-I:%M %p").lower()  # "29 nov 6:40 pm"
+
+
+def results_context(f: SearchFilters, result: dict, cameras: dict[str, str]) -> str:
+    """Text-only summary of search results for the model (no images leave the machine)."""
+    now = datetime.now().astimezone()
+    name = lambda cid: cameras.get(cid, cid)  # noqa: E731
+    lines = [
+        f"Now: {now.strftime('%d %b %Y %-I:%M %p').lower()} ({now.tzname()})",
+        "Cameras: " + "; ".join(f"{cid} = {n}" for cid, n in cameras.items()),
+        "Search filters: " + f.model_dump_json(exclude_defaults=True, exclude={"source"}),
+    ]
+    total, shown = result.get("total_sightings", len(result["sightings"])), len(result["sightings"])
+    lines.append(f"Matching objects: {total}{'+' if total >= 2000 else ''} in total"
+                 + (f" (newest {shown} listed)" if shown < total else ""))
+    counts: Counter = result.get("counts") or Counter()
+    if counts:
+        lines.append("By camera: " + "; ".join(f"{name(c)} {lab} x{n}" for (c, lab), n in counts.most_common(30)))
+    for s in result["sightings"]:
+        bits = [f"{_local_time(s['first_seen'])} to {_local_time(s['last_seen'])}", name(s["camera_id"]),
+                " ".join(x for x in (s.get("color"), s["label"]) if x)]
+        if s.get("plate"):
+            bits.append(f"plate {s['plate']}")
+        if s.get("zones"):
+            bits.append("zones " + ",".join(s["zones"]))
+        lines.append("- " + ", ".join(bits))
+    events = result["events"][:20]
+    lines.append(f"Alerts raised: {len(result['events'])}" + (" (newest 20 listed)" if len(result["events"]) > 20 else ""))
+    for e in events:
+        lines.append(f"- {_local_time(e.created_at)}, {name(e.camera_id)}, rule \"{e.rule_name}\", {e.label}"
+                     + (f", {e.message}" if e.message else ""))
+    return "\n".join(lines)
+
+
+def answer_question(prompt: str, f: SearchFilters, result: dict) -> str:
+    """A short written answer to the user's question from the search results (text only, no images)."""
+    cameras = {c.id: c.name for c in load_cameras()}
+    content = f"Question: {prompt}\n\nData:\n{results_context(f, result, cameras)}"
+    if settings.llm_provider == "anthropic" and settings.anthropic_api_key:
+        return _anthropic([{"role": "user", "content": content}], ANSWER_SYSTEM).strip()
+    if settings.llm_provider == "ollama":
+        return _ollama(content, ANSWER_SYSTEM).strip()
+    raise RuntimeError("No AI model configured. Set LLM_PROVIDER=anthropic (and ANTHROPIC_API_KEY) in .env")
 
 
 # ---------------------------------------------------------------------- prompt -> rule

@@ -90,7 +90,7 @@ rules:
   per_camera: false
 - id: person_seen
   name: Person seen
-  enabled: true
+  enabled: false
   cameras:
   - webcam
   classes:
@@ -107,7 +107,7 @@ rules:
   message: Person seen in {zone} on {camera}
 - id: number_seen
   name: Number seen
-  enabled: true
+  enabled: false
   cameras:
   - webcam
   classes: []

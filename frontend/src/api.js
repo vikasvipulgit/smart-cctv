@@ -33,6 +33,7 @@ export const api = {
   event: (id) => request(`/api/events/${id}`),
   ackEvent: (id) => request(`/api/events/${id}/ack`, { method: 'POST' }),
   ackAllEvents: () => request('/api/events/ack-all', { method: 'POST' }),
+  deleteEvents: (body) => request('/api/events/delete', { method: 'POST', body: JSON.stringify(body) }),
   stats: () => request('/api/events/stats'),
 
   rules: () => request('/api/rules'),
@@ -42,6 +43,7 @@ export const api = {
   deleteRule: (id) => request(`/api/rules/${id}`, { method: 'DELETE' }),
 
   search: (prompt) => request('/api/search', { method: 'POST', body: JSON.stringify({ prompt }) }),
+  answer: (prompt, filters) => request('/api/search/answer', { method: 'POST', body: JSON.stringify({ prompt, filters }) }),
   proposeRule: (prompt) => request('/api/search/rule', { method: 'POST', body: JSON.stringify({ prompt }) }),
   ask: (event_id, question) => request('/api/search/ask', { method: 'POST', body: JSON.stringify({ event_id, question }) }),
   capabilities: () => request('/api/search/capabilities'),

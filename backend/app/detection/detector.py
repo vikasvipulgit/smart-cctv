@@ -9,6 +9,7 @@ Create one detector per camera: tracking state lives inside the model instance.
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -16,6 +17,11 @@ import numpy as np
 from ..config import settings
 
 log = logging.getLogger(__name__)
+
+# One camera at a time on the GPU. With many cameras, concurrent calls from every worker thread
+# thrash MPS/CUDA (and the GIL), so each call slows down until Ultralytics' NMS time limit is exceeded
+# and detections are dropped. Taking turns gives the same or better total fps with no timeouts.
+_INFERENCE_LOCK = threading.Lock()
 
 VEHICLE_LABELS = {"car", "truck", "bus", "motorcycle", "bicycle"}
 
@@ -68,14 +74,15 @@ class YoloDetector(BaseDetector):
         log.info("YOLO model %s on device %s", model_path or settings.yolo_model, self.device)
 
     def detect(self, frame: np.ndarray) -> list[Detection]:
-        results = self.model.track(
-            frame,
-            persist=True,
-            tracker="bytetrack.yaml",
-            conf=self.confidence,
-            device=self.device,
-            verbose=False,
-        )
+        with _INFERENCE_LOCK:
+            results = self.model.track(
+                frame,
+                persist=True,
+                tracker="bytetrack.yaml",
+                conf=self.confidence,
+                device=self.device,
+                verbose=False,
+            )
         out: list[Detection] = []
         if not results:
             return out

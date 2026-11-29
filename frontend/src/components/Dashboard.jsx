@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import EventCard from './EventCard.jsx'
+import LiveImage from './LiveImage.jsx'
 
 export default function Dashboard({ liveEvents, onClearAlerts }) {
   const [cameras, setCameras] = useState([])
@@ -70,7 +71,7 @@ export default function Dashboard({ liveEvents, onClearAlerts }) {
                   <span className="muted small">{cam.processing_fps} fps</span>
                 </div>
                 {cam.enabled && cam.connected ? (
-                  <img className="live" src={api.streamUrl(cam.id)} alt={`${cam.name} live`} />
+                  <LiveImage cameraId={cam.id} alt={`${cam.name} live`} />
                 ) : (
                   <div className="live offline">{cam.error || 'Connecting...'}</div>
                 )}

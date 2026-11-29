@@ -53,82 +53,82 @@ cameras:
     fps: 3
     zones: []
 
-  - id: ch5
-    name: Ch5 Ground floor passage
-    source: "${NVR_RTSP}/cam/realmonitor?channel=5&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch5
+  #   name: Ch5 Ground floor passage
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=5&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch6
-    name: Ch6 Side lane
-    source: "${NVR_RTSP}/cam/realmonitor?channel=6&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch6
+  #   name: Ch6 Side lane
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=6&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch7
-    name: Ch7 Reception
-    source: "${NVR_RTSP}/cam/realmonitor?channel=7&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch7
+  #   name: Ch7 Reception
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=7&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch8
-    name: Ch8 Cabinet room
-    source: "${NVR_RTSP}/cam/realmonitor?channel=8&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch8
+  #   name: Ch8 Cabinet room
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=8&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch9
-    name: Ch9 Room with beds 2
-    source: "${NVR_RTSP}/cam/realmonitor?channel=9&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch9
+  #   name: Ch9 Room with beds 2
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=9&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch10
-    name: Ch10 Cabin
-    source: "${NVR_RTSP}/cam/realmonitor?channel=10&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch10
+  #   name: Ch10 Cabin
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=10&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch11
-    name: Ch11 Office desk
-    source: "${NVR_RTSP}/cam/realmonitor?channel=11&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch11
+  #   name: Ch11 Office desk
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=11&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch12
-    name: Ch12 Terrace
-    source: "${NVR_RTSP}/cam/realmonitor?channel=12&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch12
+  #   name: Ch12 Terrace
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=12&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch13
-    name: Ch13 Camera 13 (view blurred)
-    source: "${NVR_RTSP}/cam/realmonitor?channel=13&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch13
+  #   name: Ch13 Camera 13 (view blurred)
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=13&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: ch14
-    name: Ch14 Staircase
-    source: "${NVR_RTSP}/cam/realmonitor?channel=14&subtype=1"
-    enabled: true
-    fps: 3
-    zones: []
+  # - id: ch14
+  #   name: Ch14 Staircase
+  #   source: "${NVR_RTSP}/cam/realmonitor?channel=14&subtype=1"
+  #   enabled: true
+  #   fps: 3
+  #   zones: []
 
-  - id: webcam
-    name: Mac webcam
-    source: "0"
-    enabled: true
-    fps: 5
-    zones:
-      - name: zone_1
-        points: [[0.2935, 0.0325], [0.982, 0.0163], [0.986, 0.0159], [0.9781, 0.9382], [0.27, 0.9835]]
-        anchor: overlap
+  # - id: webcam
+  #   name: Mac webcam
+  #   source: "0"
+  #   enabled: true
+  #   fps: 5
+  #   zones:
+  #     - name: zone_1
+  #       points: [[0.2935, 0.0325], [0.982, 0.0163], [0.986, 0.0159], [0.9781, 0.9382], [0.27, 0.9835]]
+  #       anchor: overlap

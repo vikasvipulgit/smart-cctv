@@ -180,3 +180,15 @@ p.event-message { font-size: 16px; font-weight: 600; margin: 4px 0 10px; }
   .table { display: block; overflow-x: auto; }
   .toast { width: calc(100vw - 32px); }
 }
+
+/* written AI answer on the Ask AI page */
+.answer p { margin: 6px 0 0; line-height: 1.5; white-space: pre-wrap; }
+.answer .error-text { color: #fbb; }
+
+/* select + delete on the Events page */
+.select-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -4px 0 14px; }
+.select-bar .btn.danger { margin-left: auto; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+.selectable { position: relative; }
+.selectable .select-box { position: absolute; top: 8px; left: 8px; z-index: 2; width: 20px; height: 20px; cursor: pointer; accent-color: var(--danger); }
+.selectable.selected .event-card { border-color: var(--danger); }
